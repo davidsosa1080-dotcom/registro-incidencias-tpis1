@@ -55,10 +55,16 @@ import sv.edu.utec.etps1.registroincidencias.ui.theme.RegistroIncidenciasTheme
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.sqrt
-
+import android.util.Log
 class MainActivity : ComponentActivity() {
+
+    // Etiqueta para filtrar en Logcat (Semana 14)
+    private val tag = "TPIS1_LIFECYCLE"
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Si savedInstanceState no es null, la Activity se está RECREANDO (p. ej. por rotación)
+        Log.d(tag, "onCreate (recreada = ${savedInstanceState != null})")
         setContent {
             RegistroIncidenciasTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
@@ -67,8 +73,39 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-}
 
+    override fun onStart() {
+        super.onStart()
+        Log.d(tag, "onStart — Activity visible")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Log.d(tag, "onResume — Activity en primer plano, recibe interacción")
+    }
+
+    override fun onPause() {
+        Log.d(tag, "onPause — pierde el foco")
+        super.onPause()
+    }
+
+    override fun onStop() {
+        Log.d(tag, "onStop — ya no es visible")
+        super.onStop()
+    }
+
+    override fun onRestart() {
+        super.onRestart()
+        Log.d(tag, "onRestart — vuelve desde segundo plano")
+    }
+
+    override fun onDestroy() {
+        // isChangingConfigurations = true → se destruye para recrearse (rotación)
+        // isFinishing = true → se cierra definitivamente (Back)
+        Log.d(tag, "onDestroy (cambio de configuración = $isChangingConfigurations, finalizando = $isFinishing)")
+        super.onDestroy()
+    }
+}
 @Composable
 fun BitacoraTecnicaPV() {
     var clienteSitio by remember { mutableStateOf("") }

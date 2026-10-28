@@ -44,4 +44,9 @@ Universidad Tecnológica de El Salvador — Técnicas de Producción Industrial 
 - Sección "Diagnóstico del dispositivo" que verifica disponibilidad de acelerómetro, luz, proximidad, magnetómetro y giroscopio.
 - Lectura de luz ambiental (lx) y proximidad (cm) con interpretación para el técnico de campo.
 - Botón Iniciar/Detener: los sensores solo se escuchan mientras el diagnóstico está activo; onDispose los libera.
-- Verificación: emulador Medium Phone API 37.1 con Extended controls → Virtual sensors → Additional sensors.
+-Verificación: emulador Medium Phone API 37.1 con Extended controls → Virtual sensors → Additional sensors.
+
+## Semana 14 — Ciclo de vida de MainActivity
+- Callbacks onCreate, onStart, onResume, onPause, onStop, onRestart y onDestroy instrumentados con Log.d (etiqueta TPIS1_LIFECYCLE).
+- onCreate indica si la Activity fue recreada; onDestroy indica si fue por cambio de configuración o por cierre.
+- Escenarios probados en emulador (Medium Phone API 37.1): apertura, Home y regreso, rotación con y sin Auto-rotate, y Back.
