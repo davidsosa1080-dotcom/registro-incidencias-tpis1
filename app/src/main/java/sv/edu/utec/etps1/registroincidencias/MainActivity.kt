@@ -56,6 +56,8 @@ import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.sqrt
 import android.util.Log
+import androidx.compose.runtime.saveable.rememberSaveable
+
 class MainActivity : ComponentActivity() {
 
     // Etiqueta para filtrar en Logcat (Semana 14)
@@ -108,11 +110,12 @@ class MainActivity : ComponentActivity() {
 }
 @Composable
 fun BitacoraTecnicaPV() {
-    var clienteSitio by remember { mutableStateOf("") }
+    // Semana 15: rememberSaveable conserva el valor cuando Android recrea la Activity (rotación)
+    var clienteSitio by rememberSaveable { mutableStateOf("") }
+    // Semana 15: se deja con remember a propósito para comparar; se pierde al rotar
     var descripcionActividad by remember { mutableStateOf("") }
-    var prioridadSeleccionada by remember { mutableStateOf("") }
-    var inspeccionIniciada by remember { mutableStateOf(false) }
-
+    var prioridadSeleccionada by rememberSaveable { mutableStateOf("") }
+    var inspeccionIniciada by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val prioridades = listOf("Baja", "Media", "Alta")
 

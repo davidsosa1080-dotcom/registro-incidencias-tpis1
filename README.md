@@ -50,3 +50,5 @@ Universidad Tecnológica de El Salvador — Técnicas de Producción Industrial 
 - Callbacks onCreate, onStart, onResume, onPause, onStop, onRestart y onDestroy instrumentados con Log.d (etiqueta TPIS1_LIFECYCLE).
 - onCreate indica si la Activity fue recreada; onDestroy indica si fue por cambio de configuración o por cierre.
 - Escenarios probados en emulador (Medium Phone API 37.1): apertura, Home y regreso, rotación con y sin Auto-rotate, y Back.
+
+“Semana 15 — Conservación del estado”
