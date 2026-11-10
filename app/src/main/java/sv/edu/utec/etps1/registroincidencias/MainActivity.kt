@@ -6,8 +6,10 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,6 +33,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -55,22 +58,26 @@ import sv.edu.utec.etps1.registroincidencias.ui.theme.RegistroIncidenciasTheme
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.sqrt
-import android.util.Log
-import androidx.compose.runtime.saveable.rememberSaveable
 
 class MainActivity : ComponentActivity() {
 
     // Etiqueta para filtrar en Logcat (Semana 14)
     private val tag = "TPIS1_LIFECYCLE"
 
+    // Semana 16: el ViewModel se obtiene con "by viewModels()".
+    // Android lo conserva aunque la Activity se destruya y recree por una rotación.
+    private val bitacoraViewModel: BitacoraViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Si savedInstanceState no es null, la Activity se está RECREANDO (p. ej. por rotación)
         Log.d(tag, "onCreate (recreada = ${savedInstanceState != null})")
+        // Semana 16: confirma que tras la rotación se reutiliza la MISMA instancia del ViewModel
+        Log.d(tag, "ViewModel en uso: ${System.identityHashCode(bitacoraViewModel)}")
         setContent {
             RegistroIncidenciasTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    BitacoraTecnicaPV()
+                    BitacoraTecnicaPV(vm = bitacoraViewModel)
                 }
             }
         }
@@ -108,27 +115,13 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 }
+
 @Composable
-fun BitacoraTecnicaPV() {
-    // Semana 15: rememberSaveable conserva el valor cuando Android recrea la Activity (rotación)
-    var clienteSitio by rememberSaveable { mutableStateOf("") }
-    // Semana 15: se deja con remember a propósito para comparar; se pierde al rotar
-    var descripcionActividad by remember { mutableStateOf("") }
-    var prioridadSeleccionada by rememberSaveable { mutableStateOf("") }
-    var inspeccionIniciada by rememberSaveable { mutableStateOf(false) }
+fun BitacoraTecnicaPV(vm: BitacoraViewModel) {
+    // Semana 16: los datos del formulario viven en el ViewModel.
+    // En el composable solo queda estado propio de la UI (foco del teclado, lista fija de opciones).
     val focusManager = LocalFocusManager.current
     val prioridades = listOf("Baja", "Media", "Alta")
-
-    // El mensaje se DERIVA del estado actual en cada recomposición (Semana 10)
-    val estadoInspeccion = when {
-        !inspeccionIniciada -> "Inspección no iniciada"
-        clienteSitio.isBlank() || descripcionActividad.isBlank() ->
-            "Completa ambos campos antes de iniciar"
-        prioridadSeleccionada.isBlank() ->
-            "Selecciona una prioridad antes de iniciar"
-        else ->
-            "Inspección en curso: $clienteSitio — $descripcionActividad (Prioridad: $prioridadSeleccionada)"
-    }
 
     Column(
         modifier = Modifier
@@ -150,10 +143,10 @@ fun BitacoraTecnicaPV() {
         )
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Teclado contextual 1: nombres propios (Words) + acción "Siguiente"
+        // Lee vm.clienteSitio y envía el evento vm::actualizarCliente
         OutlinedTextField(
-            value = clienteSitio,
-            onValueChange = { clienteSitio = it },
+            value = vm.clienteSitio,
+            onValueChange = vm::actualizarCliente,
             label = { Text("Cliente / Sitio") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
@@ -168,10 +161,10 @@ fun BitacoraTecnicaPV() {
         )
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Teclado contextual 2: oraciones (Sentences) + acción "Listo" que cierra el teclado
+        // Lee vm.descripcionActividad y envía el evento vm::actualizarDescripcion
         OutlinedTextField(
-            value = descripcionActividad,
-            onValueChange = { descripcionActividad = it },
+            value = vm.descripcionActividad,
+            onValueChange = vm::actualizarDescripcion,
             label = { Text("Descripción de la actividad") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
@@ -186,7 +179,6 @@ fun BitacoraTecnicaPV() {
         )
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Interacción táctil: selección de prioridad mediante Cards clickeables
         Text(
             text = "Prioridad de la actividad",
             style = MaterialTheme.typography.labelLarge
@@ -197,11 +189,11 @@ fun BitacoraTecnicaPV() {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             prioridades.forEach { nivel ->
-                val seleccionada = prioridadSeleccionada == nivel
+                val seleccionada = vm.prioridadSeleccionada == nivel
                 Card(
                     modifier = Modifier
                         .weight(1f)
-                        .clickable { prioridadSeleccionada = nivel },
+                        .clickable { vm.seleccionarPrioridad(nivel) },
                     shape = RoundedCornerShape(8.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = if (seleccionada)
@@ -230,16 +222,35 @@ fun BitacoraTecnicaPV() {
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(text = "Estado de la inspección:", style = MaterialTheme.typography.labelLarge)
-                Text(text = estadoInspeccion, style = MaterialTheme.typography.titleLarge)
-                if (prioridadSeleccionada.isNotBlank()) {
+                Text(text = vm.estadoInspeccion, style = MaterialTheme.typography.titleLarge)
+                if (vm.prioridadSeleccionada.isNotBlank()) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Prioridad seleccionada: $prioridadSeleccionada",
+                        text = "Prioridad seleccionada: ${vm.prioridadSeleccionada}",
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
             }
         }
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Button(onClick = {
+            focusManager.clearFocus()
+            vm.iniciarInspeccion()
+        }) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(text = "Iniciar bitácora de inspección")
+                Text(text = "Semana 16 — Estado con ViewModel", style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        // Semana 16: nuevo evento que modifica el estado del ViewModel
+        TextButton(onClick = {
+            focusManager.clearFocus()
+            vm.limpiarFormulario()
+        }) {
+            Text(text = "Limpiar formulario")
+        }
+
         Spacer(modifier = Modifier.height(16.dp))
 
         // Semana 11: lectura del acelerómetro como inclinómetro de módulos FV
@@ -249,18 +260,6 @@ fun BitacoraTecnicaPV() {
 
         // Semana 12: tablero de diagnóstico del dispositivo
         DiagnosticoDispositivo()
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Button(onClick = {
-            focusManager.clearFocus()
-            inspeccionIniciada = true
-        }) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(text = "Iniciar bitácora de inspección")
-                Text(text = "Semana 12 — Diagnóstico del dispositivo", style = MaterialTheme.typography.labelSmall)
-            }
-        }
     }
 }
 
@@ -520,6 +519,6 @@ fun LecturasDiagnostico(sensorManager: SensorManager) {
 @Composable
 fun BitacoraTecnicaPVPreview() {
     RegistroIncidenciasTheme {
-        BitacoraTecnicaPV()
+        BitacoraTecnicaPV(vm = BitacoraViewModel())
     }
 }

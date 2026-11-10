@@ -51,4 +51,12 @@ Universidad Tecnológica de El Salvador — Técnicas de Producción Industrial 
 - onCreate indica si la Activity fue recreada; onDestroy indica si fue por cambio de configuración o por cierre.
 - Escenarios probados en emulador (Medium Phone API 37.1): apertura, Home y regreso, rotación con y sin Auto-rotate, y Back.
 
-“Semana 15 — Conservación del estado”
+## Semana 15 — Conservación del estado
+- Cliente/Sitio, prioridad y estado de la inspección usan rememberSaveable: se conservan al rotar.
+- Descripción se mantiene con remember como control: se pierde cuando la Activity se recrea.
+- Prueba en emulador Medium Phone API 37.1 con Auto-rotate activado.
+
+## Semana 16 — Estado con ViewModel
+- BitacoraViewModel guarda cliente/sitio, descripción, prioridad e inspección iniciada, y calcula el mensaje de estado.
+- La pantalla lee el estado del ViewModel y envía eventos (escribir, seleccionar prioridad, iniciar, limpiar).
+- Prueba de rotación: los datos se conservan porque el ViewModel sobrevive a la recreación de la Activity.
