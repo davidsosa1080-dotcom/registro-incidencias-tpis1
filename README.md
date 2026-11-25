@@ -60,3 +60,8 @@ Universidad Tecnológica de El Salvador — Técnicas de Producción Industrial 
 - BitacoraViewModel guarda cliente/sitio, descripción, prioridad e inspección iniciada, y calcula el mensaje de estado.
 - La pantalla lee el estado del ViewModel y envía eventos (escribir, seleccionar prioridad, iniciar, limpiar).
 - Prueba de rotación: los datos se conservan porque el ViewModel sobrevive a la recreación de la Activity.
+
+## Semana 18 — Persistencia local con Room
+- Entity Incidencia (id, cliente/sitio, descripción, prioridad, fecha), IncidenciaDao (insertar, listar con Flow) y AppDatabase (instancia única).
+- El ViewModel guarda con viewModelScope.launch y la pantalla muestra la lista con collectAsState.
+- Prueba: se guardó una incidencia, se detuvo la app y al reabrirla desde el ícono el registro seguía disponible.

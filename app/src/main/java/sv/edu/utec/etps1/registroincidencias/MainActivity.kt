@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +56,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import sv.edu.utec.etps1.registroincidencias.ui.theme.RegistroIncidenciasTheme
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.sqrt
@@ -221,8 +225,8 @@ fun BitacoraTecnicaPV(vm: BitacoraViewModel) {
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text(text = "Estado de la inspección:", style = MaterialTheme.typography.labelLarge)
-                Text(text = vm.estadoInspeccion, style = MaterialTheme.typography.titleLarge)
+                Text(text = "Estado:", style = MaterialTheme.typography.labelLarge)
+                Text(text = vm.mensajeEstado, style = MaterialTheme.typography.titleMedium)
                 if (vm.prioridadSeleccionada.isNotBlank()) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -236,11 +240,11 @@ fun BitacoraTecnicaPV(vm: BitacoraViewModel) {
 
         Button(onClick = {
             focusManager.clearFocus()
-            vm.iniciarInspeccion()
+            vm.guardarIncidencia()      // Semana 18: guarda en Room
         }) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(text = "Iniciar bitácora de inspección")
-                Text(text = "Semana 16 — Estado con ViewModel", style = MaterialTheme.typography.labelSmall)
+                Text(text = "Guardar incidencia")
+                Text(text = "Semana 18 — Persistencia local con Room", style = MaterialTheme.typography.labelSmall)
             }
         }
         // Semana 16: nuevo evento que modifica el estado del ViewModel
@@ -250,6 +254,11 @@ fun BitacoraTecnicaPV(vm: BitacoraViewModel) {
         }) {
             Text(text = "Limpiar formulario")
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Semana 18: lista de incidencias recuperadas desde Room
+        IncidenciasGuardadas(vm)
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -515,10 +524,39 @@ fun LecturasDiagnostico(sensorManager: SensorManager) {
     Text(text = textoProximidad, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
 }
 
-@Preview(showBackground = true)
+/**
+ * Semana 18. Lista simple de las incidencias guardadas en la base local.
+ * collectAsState observa el Flow de Room: al insertar, la lista se actualiza sola.
+ */
 @Composable
-fun BitacoraTecnicaPVPreview() {
-    RegistroIncidenciasTheme {
-        BitacoraTecnicaPV(vm = BitacoraViewModel())
+fun IncidenciasGuardadas(vm: BitacoraViewModel) {
+    val incidencias by vm.incidencias.collectAsState()
+    val formato = remember { SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()) }
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Incidencias guardadas (${incidencias.size})",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            if (incidencias.isEmpty()) {
+                Text(text = "Aún no hay incidencias guardadas.", style = MaterialTheme.typography.bodyMedium)
+            } else {
+                incidencias.forEach { inc ->
+                    Text(
+                        text = "#${inc.id} · ${inc.clienteSitio} — ${inc.descripcion}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Prioridad: ${inc.prioridad} · ${formato.format(Date(inc.fechaRegistro))}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+                }
+            }
+        }
     }
 }
