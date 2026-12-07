@@ -1,67 +1,89 @@
-# RegistroIncidencias
+# RegistroIncidencias — Bitácora Técnica de Campo (Sistemas FV)
 
-## Propósito
-Aplicación Android para el registro de incidencias y actividades de mantenimiento en campo, orientada a sistemas fotovoltaicos (PV). Permite generar una bitácora técnica con datos de inspección, mediciones y estado operativo de equipos durante actividades de operación y mantenimiento (O&M).
+Aplicación Android desarrollada en **Kotlin con Jetpack Compose** para la asignatura *Técnicas de Producción Industrial de Software I* (UTEC, ciclo 02-2026).
 
-## Herramientas utilizadas
-- Android Studio
-- Kotlin
-- Jetpack Compose
-- Git / GitHub
+## ¿Qué hace la app?
 
-## Estado actual
-- Pantalla inicial funcional: "Bitácora Técnica de Campo — Sistemas FV"
-- Estado de inspección con botón de inicio ("Iniciar bitácora de inspección")
-- Prototipo inicial — Unidad 1
-- Pendiente: implementar captura de datos ambientales, mediciones eléctricas AC/DC, geolocalización y evidencia fotográfica.
+Permite a un técnico de operación y mantenimiento (O&M) de sistemas fotovoltaicos **registrar incidencias durante una visita de campo**: cliente o sitio, descripción de la actividad y prioridad. Las incidencias se **guardan en una base de datos local (Room/SQLite)** y siguen disponibles aunque la aplicación se cierre y se vuelva a abrir.
 
-## Cómo abrir el proyecto
-1. Clonar este repositorio.
-2. Abrir Android Studio.
-3. Seleccionar **Open** y elegir la carpeta del proyecto clonado.
-4. Esperar a que Gradle sincronice las dependencias.
-5. Ejecutar la app en un emulador o dispositivo físico.
+Además incluye herramientas de apoyo para el trabajo en campo:
+- **Inclinómetro del módulo** con el acelerómetro del teléfono.
+- **Diagnóstico del dispositivo**: disponibilidad de sensores y lectura de luz ambiental y proximidad.
 
-## Autor
-David Antonio Melgar Sosa
-Carnet: 2945322013
-Universidad Tecnológica de El Salvador — Técnicas de Producción Industrial de Software I (TPIS1)
+## Funcionalidades principales
 
-## Semana 10 — Teclado y pantalla táctil
-- Cliente/Sitio: KeyboardCapitalization.Words + ImeAction.Next (pasa al siguiente campo).
-- Descripción: KeyboardCapitalization.Sentences + ImeAction.Done (cierra el teclado).
-- Prioridad Baja/Media/Alta con Cards y Modifier.clickable; la tarjeta de estado se actualiza al tocar.
-- Corrección: el mensaje de estado ahora se deriva del estado actual y no queda desactualizado.
+| Funcionalidad | Descripción |
+|---|---|
+| Formulario de incidencia | Campos *Cliente / Sitio* y *Descripción* con teclado contextual (mayúsculas automáticas, acciones *Siguiente* y *Listo*). |
+| Selección de prioridad | Baja, Media o Alta mediante tarjetas táctiles. |
+| Validación | No permite guardar si faltan campos o la prioridad; muestra un mensaje claro. |
+| Persistencia local | Guarda cada incidencia en Room y la muestra en la lista *Incidencias guardadas*. |
+| Conservación de estado | Los datos del formulario se mantienen al rotar el dispositivo (ViewModel). |
+| Inclinómetro | Ángulo de inclinación del módulo a partir del acelerómetro. |
+| Diagnóstico | Disponibilidad de sensores y lecturas de luz/proximidad con control Iniciar/Detener. |
 
-## Semana 11 — Sensor acelerómetro
-- Sensor probado: acelerómetro (Sensor.TYPE_ACCELEROMETER) mediante SensorManager y SensorEventListener.
-- Uso en la app: inclinómetro para medir el ángulo de inclinación de módulos FV apoyando el teléfono sobre el panel.
-- Muestra valores X, Y, Z, inclinación en grados y un mensaje de estabilidad de la lectura.
-- Si el dispositivo no tiene acelerómetro, la app muestra "Sensor no disponible".
-- Verificación: emulador Medium Phone API 37.1, rotando el dispositivo en Extended controls → Virtual sensors (0° de rotación = 90.0°; X-Rot -70° = 20.0°).
+## Arquitectura
 
-## Semana 12 — Diagnóstico del dispositivo
-- Sección "Diagnóstico del dispositivo" que verifica disponibilidad de acelerómetro, luz, proximidad, magnetómetro y giroscopio.
-- Lectura de luz ambiental (lx) y proximidad (cm) con interpretación para el técnico de campo.
-- Botón Iniciar/Detener: los sensores solo se escuchan mientras el diagnóstico está activo; onDispose los libera.
--Verificación: emulador Medium Phone API 37.1 con Extended controls → Virtual sensors → Additional sensors.
+```
+UI (Jetpack Compose)  →  BitacoraViewModel  →  IncidenciaDao  →  AppDatabase (Room / SQLite)
+        ↑                                                              │
+        └──────────── Flow<List<Incidencia>> (collectAsState) ─────────┘
+```
 
-## Semana 14 — Ciclo de vida de MainActivity
-- Callbacks onCreate, onStart, onResume, onPause, onStop, onRestart y onDestroy instrumentados con Log.d (etiqueta TPIS1_LIFECYCLE).
-- onCreate indica si la Activity fue recreada; onDestroy indica si fue por cambio de configuración o por cierre.
-- Escenarios probados en emulador (Medium Phone API 37.1): apertura, Home y regreso, rotación con y sin Auto-rotate, y Back.
+- **MainActivity / BitacoraTecnicaPV**: muestra el estado y envía eventos (escribir, seleccionar prioridad, guardar, limpiar).
+- **BitacoraViewModel** (`AndroidViewModel`): guarda el estado del formulario, valida y llama al DAO con `viewModelScope.launch`.
+- **IncidenciaDao**: `insertar()` (suspend) y `listar()` (Flow ordenado por id).
+- **AppDatabase**: instancia única creada con `Room.databaseBuilder` y el contexto de aplicación.
+- **Incidencia** (Entity): `id`, `clienteSitio`, `descripcion`, `prioridad`, `fechaRegistro`.
 
-## Semana 15 — Conservación del estado
-- Cliente/Sitio, prioridad y estado de la inspección usan rememberSaveable: se conservan al rotar.
-- Descripción se mantiene con remember como control: se pierde cuando la Activity se recrea.
-- Prueba en emulador Medium Phone API 37.1 con Auto-rotate activado.
+## Cómo ejecutar el proyecto
 
-## Semana 16 — Estado con ViewModel
-- BitacoraViewModel guarda cliente/sitio, descripción, prioridad e inspección iniciada, y calcula el mensaje de estado.
-- La pantalla lee el estado del ViewModel y envía eventos (escribir, seleccionar prioridad, iniciar, limpiar).
-- Prueba de rotación: los datos se conservan porque el ViewModel sobrevive a la recreación de la Activity.
+1. Clonar el repositorio:
+   ```
+   git clone https://github.com/davidsosa1080-dotcom/registro-incidencias-tpis1.git
+   ```
+2. Abrir la carpeta en **Android Studio** (versión reciente compatible con AGP 9).
+3. Esperar la sincronización de Gradle.
+4. Ejecutar la configuración **app** en un emulador o dispositivo con **Android 7.0 (API 24) o superior**.
 
-## Semana 18 — Persistencia local con Room
-- Entity Incidencia (id, cliente/sitio, descripción, prioridad, fecha), IncidenciaDao (insertar, listar con Flow) y AppDatabase (instancia única).
-- El ViewModel guarda con viewModelScope.launch y la pantalla muestra la lista con collectAsState.
-- Prueba: se guardó una incidencia, se detuvo la app y al reabrirla desde el ícono el registro seguía disponible.
+> **Nota:** el archivo `build.gradle.kts` del proyecto redirige la carpeta de compilación a `C:/AndroidBuild/...` para evitar bloqueos de OneDrive. Si se abre en otro equipo o sistema operativo, puede eliminarse el bloque `allprojects { layout.buildDirectory... }`.
+
+## Tecnologías
+
+- Kotlin 2.2 · Jetpack Compose (Material 3)
+- AndroidX Lifecycle ViewModel
+- Room 2.8.5 con KSP
+- SensorManager (acelerómetro, luz, proximidad)
+
+## Estructura principal
+
+```
+app/src/main/java/sv/edu/utec/etps1/registroincidencias/
+├── MainActivity.kt          # Pantalla, inclinómetro, diagnóstico y lista
+├── BitacoraViewModel.kt     # Estado, validación y guardado
+├── Incidencia.kt            # Entity de Room
+├── IncidenciaDao.kt         # Acceso a datos
+└── AppDatabase.kt           # Base de datos local
+```
+
+## Limitaciones y mejoras posibles
+
+- Las incidencias aún no se pueden editar ni eliminar desde la app.
+- No hay pantalla de detalle por incidencia.
+- Las pruebas se realizaron en emulador; los sensores se simularon con *Virtual sensors*.
+- Mejoras previstas: editar y eliminar registros, pantalla de detalle, adjuntar fotografías y exportar un reporte PDF para el cliente.
+
+## Historial de avances
+
+| Semana | Avance |
+|---|---|
+| 10 | Teclado contextual y selección táctil de prioridad |
+| 11 | Inclinómetro con acelerómetro |
+| 12 | Tablero de diagnóstico del dispositivo |
+| 14 | Instrumentación del ciclo de vida (Logcat, etiqueta `TPIS1_LIFECYCLE`) |
+| 15 | Conservación de estado con `rememberSaveable` |
+| 16 | Estado de pantalla con ViewModel |
+| 18 | Persistencia local de incidencias con Room |
+
+---
+Autor: David Antonio Melgar Sosa · UTEC · 2026
